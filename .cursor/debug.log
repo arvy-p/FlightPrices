@@ -1,0 +1,2 @@
+{"location": "amadeus_client.py:airport_name_to_iata", "message": "entry", "data": {"airport_name": "MEL", "raw": "MEL", "len": 3, "is_3alpha": true}, "hypothesisId": "H1", "timestamp": 1770619612979}
+{"location": "amadeus_client.py:airport_name_to_iata", "message": "entry", "data": {"airport_name": "TRZ", "raw": "TRZ", "len": 3, "is_3alpha": true}, "hypothesisId": "H1", "timestamp": 1770619612979}

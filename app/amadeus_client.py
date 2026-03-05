@@ -109,16 +109,41 @@ class AmadeusClient:
         """
         Resolve airport name (or city name) to IATA code.
         Returns the best match's IATA code; prefers AIRPORT over CITY.
+        When input is exactly 3 letters (IATA-shaped), use it as-is so e.g. MEL stays MEL.
         Raises AmadeusClientError if no match or no IATA code.
         """
+        raw = (airport_name or "").strip()
+        if len(raw) == 3 and raw.isalpha():
+            return raw.upper()
         matches = self.airport_search(airport_name)
         if not matches:
             raise AmadeusClientError(f"No airport or city found for: {airport_name}")
-        # Prefer result with iataCode (airports have it); fallback to address.cityCode
-        for m in matches:
+        # When user input looks like an IATA code (3 letters), prefer exact match
+        query = (airport_name or "").strip().upper()
+        is_likely_iata = len(query) == 3 and query.isalpha()
+        def _get_iata(m: dict) -> str | None:
             iata = m.get("iataCode")
             if not iata and isinstance(m.get("address"), dict):
                 iata = m["address"].get("cityCode")
+            return iata
+        if is_likely_iata:
+            for m in matches:
+                iata = _get_iata(m)
+                if iata and iata.upper() == query:
+                    return iata
+            # 3-letter input but no exact match in API results: trust user's IATA (e.g. MEL)
+            return query
+        # Known city/airport names that should map to a specific IATA (API sometimes returns wrong order)
+        _prefer_iata = {"melbourne": "MEL", "melbourne airport": "MEL", "melbourne tullamarine": "MEL"}
+        if _prefer_iata.get((airport_name or "").strip().lower()):
+            want = _prefer_iata[(airport_name or "").strip().lower()]
+            for m in matches:
+                iata = _get_iata(m)
+                if iata and iata.upper() == want:
+                    return iata
+        # Else: first result with any iataCode (airports have it); fallback to address.cityCode
+        for m in matches:
+            iata = _get_iata(m)
             if iata:
                 return iata
         raise AmadeusClientError(
